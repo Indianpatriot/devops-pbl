@@ -6,3 +6,4 @@ tls.crt
 frontend/node_modules/
 frontend/dist/
 
+backend/__pycache__
