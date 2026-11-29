@@ -1,0 +1,34 @@
+# Ingress: Routes external HTTP requests for platform.local to backend-svc (/api) and frontend-svc (/)
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: platform-ingress
+  namespace: webplatform
+spec:
+  ingressClassName: nginx
+  # TLS configuration terminates HTTPS at the Ingress using the platform-tls Secret
+  tls:
+    - hosts:
+        - platform.local
+      secretName: platform-tls
+  rules:
+    - host: platform.local
+      http:
+        paths:
+          # API requests go to Pankaj's backend service on port 80
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend-svc
+                port:
+                  number: 80
+          # All other requests go to the React frontend service on port 80
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend-svc
+                port:
+                  number: 80
+
