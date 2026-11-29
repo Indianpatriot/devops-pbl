@@ -1,0 +1,13 @@
+# ConfigMap: Supplies non-secret application configuration to the backend pods as environment variables.
+# Keeping this separate from the Secret means APP_ENV and DB_HOST can be changed without touching credentials.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: webplatform
+data:
+  # Application environment tag (shown in /api/health for quick env identification)
+  APP_ENV: "development"
+  # Service DNS name the backend uses to reach PostgreSQL inside the cluster
+  DB_HOST: "db-svc"
+

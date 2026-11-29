@@ -1,0 +1,88 @@
+# Deployment: Runs 2 replicas of the FastAPI backend in the webplatform namespace.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+  namespace: webplatform
+spec:
+  replicas: 2
+  # RollingUpdate with maxUnavailable: 0 ensures at least 2 pods always serve traffic during updates.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: backend:v1
+          # Never pull from a remote registry; image is built locally inside Minikube
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          # Inject non-secret config from app-config ConfigMap
+          envFrom:
+            - configMapRef:
+                name: app-config
+          # Inject database credentials from db-secret Secret
+          env:
+            - name: POSTGRES_USER
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: POSTGRES_USER
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: POSTGRES_PASSWORD
+            - name: POSTGRES_DB
+              valueFrom:
+                secretKeyRef:
+                  name: db-secret
+                  key: POSTGRES_DB
+          # Readiness probe: pod receives traffic only after /api/ready returns 200 (DB connected)
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: 8000
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          # Liveness probe: pod is restarted if the process stops responding on /api/health
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 10
+          # Resource limits required by webplatform-quota; prevents one pod from starving others
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+---
+# Service: Provides a stable internal ClusterIP (backend-svc:80) for the Ingress to route /api traffic to.
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend-svc
+  namespace: webplatform
+spec:
+  type: ClusterIP
+  selector:
+    app: backend
+  ports:
+    # Ingress routes to port 80; the pod listens on 8000
+    - port: 80
+      targetPort: 8000
+
