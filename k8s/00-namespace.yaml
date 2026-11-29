@@ -1,0 +1,25 @@
+# Namespace: Isolates all Notes Platform resources (DB, backend, frontend, Ingress) from other workloads
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: webplatform
+---
+# ResourceQuota: Caps total pods, CPU/memory, and PVCs in webplatform to prevent one component from exhausting the cluster.
+# Note: Once a quota on cpu/memory exists, every pod in this namespace must declare both requests and limits or it is rejected by the API server.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: webplatform-quota
+  namespace: webplatform
+spec:
+  hard:
+    # Maximum number of pods allowed in the namespace
+    pods: "20"
+    # Total guaranteed CPU and memory requested across all pods
+    requests.cpu: "2"
+    requests.memory: "2Gi"
+    # Total maximum CPU and memory limits allowed across all pods
+    limits.cpu: "4"
+    limits.memory: "4Gi"
+    # Maximum number of PersistentVolumeClaims allowed in the namespace
+    persistentvolumeclaims: "2"

@@ -1,0 +1,97 @@
+# Secret: Stores PostgreSQL credentials separately from the Pod spec and injects them as environment variables.
+# Note: Dummy coursework password; a real project would never commit plaintext credentials to Git.
+apiVersion: v1
+kind: Secret
+metadata:
+  name: db-secret
+  namespace: webplatform
+type: Opaque
+stringData:
+  POSTGRES_USER: notes_user
+  POSTGRES_PASSWORD: devpass123
+  POSTGRES_DB: notesdb
+---
+# PersistentVolumeClaim: Requests 1Gi of durable block storage from the default StorageClass (standard) so data survives Pod restarts.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-pvc
+  namespace: webplatform
+spec:
+  accessModes:
+    # Only one node can mount this volume for read/write at a time
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# Deployment: Manages a single PostgreSQL 16 pod backed by db-pvc.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: webplatform
+spec:
+  replicas: 1
+  # Strategy Recreate terminates the old Pod before starting the new one; two Postgres pods must never share one volume (ReadWriteOnce)
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          # Load POSTGRES_USER, POSTGRES_PASSWORD, and POSTGRES_DB from db-secret
+          envFrom:
+            - secretRef:
+                name: db-secret
+          env:
+            # Store database files in a subdirectory so mount-point files (like lost+found) do not block initdb
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          volumeMounts:
+            - name: postgres-storage
+              mountPath: /var/lib/postgresql/data
+          # Required by webplatform-quota; guarantees minimum resources and caps maximum usage
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "512Mi"
+          # Readiness probe: only marks the Pod ready (and adds it to db-svc endpoints) once Postgres accepts connections
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - pg_isready -U "$POSTGRES_USER" -d "$POSTGRES_DB"
+            initialDelaySeconds: 5
+            periodSeconds: 5
+      volumes:
+        - name: postgres-storage
+          persistentVolumeClaim:
+            claimName: db-pvc
+---
+# Service: Exposes a stable internal DNS name (db-svc:5432) for the backend to connect to Postgres regardless of Pod IP changes.
+apiVersion: v1
+kind: Service
+metadata:
+  name: db-svc
+  namespace: webplatform
+spec:
+  type: ClusterIP
+  selector:
+    app: db
+  ports:
+    - port: 5432
+      targetPort: 5432
