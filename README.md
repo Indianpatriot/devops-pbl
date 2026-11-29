@@ -81,14 +81,14 @@ minikube start --driver=docker --cpus=2 --memory=4096
 minikube addons enable ingress
 ```
 
-### 2. Point Docker CLI to Minikube & Build Local Images
+### 2. Build Local Images & Load into Minikube
 ```bash
-eval $(minikube docker-env)
-
 docker build -t backend:v1 ./backend
 docker build -t frontend:v1 ./frontend
+minikube image load backend:v1
+minikube image load frontend:v1
 ```
-*(Alternatively, build on the host and run `minikube image load backend:v1` and `minikube image load frontend:v1`.)*
+*(Note: `eval $(minikube docker-env)` is experimental on Minikube's `containerd` runtime and can fail with BuildKit 404 errors, so host `docker build` + `minikube image load` is recommended.)*
 
 ### 3. Deploy the Platform
 ```bash

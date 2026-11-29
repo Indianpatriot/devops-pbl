@@ -39,6 +39,9 @@ if apply_if_exists "k8s/04-frontend.yaml"; then
 fi
 
 echo "=== Step 6: Ingress ==="
+if [[ -f tls.crt && -f tls.key ]]; then
+  kubectl create secret tls platform-tls --cert=tls.crt --key=tls.key -n "$NAMESPACE" --dry-run=client -o yaml | kubectl apply -f -
+fi
 apply_if_exists "k8s/05-ingress.yaml" || true
 
 echo "=== Cluster status in namespace '$NAMESPACE' ==="
