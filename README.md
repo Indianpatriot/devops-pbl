@@ -153,3 +153,50 @@ When a user accesses `https://platform.local/api/notes` in a browser or `curl`, 
 - **Pod stuck in `Pending` (ResourceQuota or PVC issue)**:
   - *Quota*: Every Pod in `webplatform` **must** declare `resources.requests` and `resources.limits` for CPU and memory, or the API server immediately rejects it (`403 Forbidden`). If a ReplicaSet/Deployment fails to create a Pod, check `kubectl describe rs -n webplatform` or `kubectl get events -n webplatform`.
   - *PVC*: Check `kubectl describe pvc db-pvc -n webplatform` and `kubectl get storageclass`. A default `StorageClass` (`standard`) must exist and `storage-provisioner` must be running in `kube-system`.
+
+## CI/CD Pipeline
+
+The `cicd-setup` branch adds an automated CI/CD pipeline using **Jenkins**, **Docker Hub**, and **Kubernetes**:
+
+```text
+Git commit (cicd-setup)
+       |
+       v
+Jenkins Pipeline (http://localhost:8080)
+  1. Checkout       -> Pulls code from the Git repo
+  2. Build Images   -> Builds $DOCKERHUB_USER/notes-backend:<BUILD_NUMBER>
+                       and $DOCKERHUB_USER/notes-frontend:<BUILD_NUMBER>
+  3. Push to Hub    -> Pushes versioned tags + :latest to Docker Hub
+  4. Deploy to K8s  -> Updates Deployment images on the fly & waits for rollout
+  5. Verify         -> Checks pod status and /api/health via Ingress
+       |
+       v
+Kubernetes Pods (webplatform namespace) -> NGINX Ingress (platform.local, api.platform.local)
+```
+
+### Jenkins Setup & Credentials
+- **Jenkins URL**: `http://localhost:8080` (user: `admin`, password stored locally in `jenkins/.admin-password`, which is gitignored).
+- **Required Host Environment Variables**:
+  ```bash
+  export DOCKERHUB_USER="<your-dockerhub-username>"
+  export DOCKERHUB_TOKEN="<your-dockerhub-access-token>"
+  ```
+- **Rebuild & Restart Jenkins**:
+  ```bash
+  docker build -t notes-jenkins ./jenkins
+  docker rm -f jenkins
+  JENKINS_PASS=$(cat jenkins/.admin-password)
+  docker run -d --name jenkins --restart unless-stopped \
+    --user root --network minikube -p 8080:8080 \
+    -v jenkins_home:/var/jenkins_home \
+    -v /var/run/docker.sock:/var/run/docker.sock \
+    -v "$HOME/.kube:/root/.kube:ro" \
+    -v "$HOME/.minikube:$HOME/.minikube:ro" \
+    -v "$(pwd):/workspace/notes-platform" \
+    -v "$(pwd)/jenkins/casc:/var/jenkins_home/casc:ro" \
+    -e DOCKERHUB_USER -e DOCKERHUB_TOKEN \
+    -e JENKINS_ADMIN_PASSWORD="$JENKINS_PASS" \
+    notes-jenkins
+  ```
+- **Pod Management**: Kubernetes Deployments (`backend`, `frontend`, `db`) manage ReplicaSets and Pods automatically—handling rolling updates (`kubectl rollout status/undo`), self-healing when a pod is deleted, and horizontal scaling (`kubectl scale deployment/frontend --replicas=4 -n webplatform`).
+- **Demo Script**: Run `./scripts/demo.sh` for an interactive step-by-step walkthrough during a viva or presentation.
