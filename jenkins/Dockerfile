@@ -2,13 +2,8 @@
 # Based on official LTS with Docker CLI and kubectl for deploying to Kubernetes
 FROM jenkins/jenkins:lts-jdk17
 
-# Switch to root to install system tools
+# Switch to root to install Docker CLI and kubectl (git and curl are already in the base image)
 USER root
-
-# Install git and curl (needed by pipeline stages)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    git curl ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
 
 # Install Docker CLI static binary (host architecture: amd64)
 # Using the static binary avoids installing the full Docker Engine inside the container
