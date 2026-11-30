@@ -1,4 +1,6 @@
-# Ingress: Routes external HTTP requests for platform.local to backend-svc (/api) and frontend-svc (/)
+# Ingress: Routes traffic for two hosts to the Notes Platform services
+# platform.local     → / -> frontend-svc, /api -> backend-svc (HTTP + HTTPS)
+# api.platform.local → /   -> backend-svc       (HTTP only, for direct API testing)
 apiVersion: networking.k8s.io/v1
 kind: Ingress
 metadata:
@@ -6,16 +8,17 @@ metadata:
   namespace: webplatform
 spec:
   ingressClassName: nginx
-  # TLS configuration terminates HTTPS at the Ingress using the platform-tls Secret
+  # TLS block: terminates HTTPS for platform.local using the platform-tls Secret
   tls:
     - hosts:
         - platform.local
       secretName: platform-tls
   rules:
+    # ── Primary host: platform.local ──────────────────────────────────────────
     - host: platform.local
       http:
         paths:
-          # API requests go to Pankaj's backend service on port 80
+          # /api/* goes to the FastAPI backend service on port 80 (-> pod :8000)
           - path: /api
             pathType: Prefix
             backend:
@@ -23,7 +26,7 @@ spec:
                 name: backend-svc
                 port:
                   number: 80
-          # All other requests go to the React frontend service on port 80
+          # Everything else (/) is served by the React/Nginx frontend service
           - path: /
             pathType: Prefix
             backend:
@@ -31,4 +34,16 @@ spec:
                 name: frontend-svc
                 port:
                   number: 80
-
+    # ── Secondary host: api.platform.local ───────────────────────────────────
+    # Convenience alias so curl -H "Host: api.platform.local" hits the API root directly.
+    # Useful for demonstrating multiple Ingress rules in the viva.
+    - host: api.platform.local
+      http:
+        paths:
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: backend-svc
+                port:
+                  number: 80
