@@ -1,0 +1,52 @@
+# Jenkins Configuration as Code (JCasC)
+# Loaded automatically at startup via CASC_JENKINS_CONFIG env var.
+# Sets up: admin user, Docker Hub credential, and the pipeline job.
+jenkins:
+  securityRealm:
+    local:
+      allowsSignup: false
+      users:
+        - id: "admin"
+          # Password injected at runtime via JENKINS_ADMIN_PASSWORD env var
+          password: "${JENKINS_ADMIN_PASSWORD}"
+
+  authorizationStrategy:
+    loggedInUsersCanDoAnything:
+      allowAnonymousRead: false
+
+credentials:
+  system:
+    domainCredentials:
+      - credentials:
+          - usernamePassword:
+              # This ID is referenced in the Jenkinsfile withCredentials block
+              id: "dockerhub-creds"
+              description: "Docker Hub credentials"
+              scope: GLOBAL
+              # Values injected from host environment variables at container startup
+              username: "${DOCKERHUB_USER}"
+              password: "${DOCKERHUB_TOKEN}"
+
+jobs:
+  - script: |
+      // Define the pipeline job using Job DSL
+      pipelineJob('notes-platform') {
+        description('CI/CD pipeline: build images, push to Docker Hub, deploy to Kubernetes')
+        definition {
+          cpsScm {
+            scm {
+              git {
+                // Use the mounted workspace so Jenkins reads the local repo
+                remote {
+                  url('file:///workspace/notes-platform')
+                }
+                branch('*/cicd-setup')
+              }
+            }
+            // The Jenkinsfile lives at the repo root
+            scriptPath('Jenkinsfile')
+            lightweight(true)
+          }
+        }
+      }
+
