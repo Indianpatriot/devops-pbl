@@ -30,8 +30,8 @@ pipeline {
         stage('Build Images') {
             steps {
                 sh """
-                    docker build -t ${HUB_USER}/notes-backend:${TAG}  -t ${HUB_USER}/notes-backend:latest  ./backend
-                    docker build -t ${HUB_USER}/notes-frontend:${TAG} -t ${HUB_USER}/notes-frontend:latest ./frontend
+                    docker build --network=host -t ${HUB_USER}/notes-backend:${TAG}  -t ${HUB_USER}/notes-backend:latest  ./backend
+                    docker build --network=host -t ${HUB_USER}/notes-frontend:${TAG} -t ${HUB_USER}/notes-frontend:latest ./frontend
                 """
             }
         }
