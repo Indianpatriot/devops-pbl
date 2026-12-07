@@ -36,6 +36,10 @@ ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false"
 # Tell CASC where to find its config file (mounted at runtime)
 ENV CASC_JENKINS_CONFIG="/var/jenkins_home/casc/jenkins.yaml"
 
+# Allow root (container runtime user) to read bind-mounted git workspaces owned by host user
+RUN git config --system --add safe.directory /workspace/notes-platform && \
+    git config --system --add safe.directory /workspace/notes-platform/.git
+
 # Switch back to the jenkins user for runtime
 USER jenkins
 
