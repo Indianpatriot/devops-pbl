@@ -31,8 +31,8 @@ RUN jenkins-plugin-cli --plugins \
     job-dsl:latest \
     pipeline-stage-view:latest
 
-# Skip the interactive setup wizard; config comes from CASC
-ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false"
+# Skip the interactive setup wizard and allow local file:// git checkout; config comes from CASC
+ENV JAVA_OPTS="-Djenkins.install.runSetupWizard=false -Dhudson.plugins.git.GitSCM.ALLOW_LOCAL_CHECKOUT=true"
 # Tell CASC where to find its config file (mounted at runtime)
 ENV CASC_JENKINS_CONFIG="/var/jenkins_home/casc/jenkins.yaml"
 

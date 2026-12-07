@@ -111,10 +111,10 @@ pipeline {
             sh 'docker logout || true'
         }
         success {
-            echo "✅ Build ${TAG} succeeded — images pushed to Docker Hub and cluster updated."
+            echo "✅ Build ${env.BUILD_NUMBER} succeeded — images pushed to Docker Hub and cluster updated."
         }
         failure {
-            echo "❌ Build ${TAG} failed — check the stage output above for the root cause."
+            echo "❌ Build ${env.BUILD_NUMBER} failed — check the stage output above for the root cause."
         }
     }
 }
