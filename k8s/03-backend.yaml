@@ -22,9 +22,8 @@ spec:
     spec:
       containers:
         - name: backend
-          image: backend:v1
-          # Never pull from a remote registry; image is built locally inside Minikube
-          imagePullPolicy: Never
+          image: indianpatriot/notes-backend:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 8000
           # Inject non-secret config from app-config ConfigMap

@@ -16,9 +16,8 @@ spec:
     spec:
       containers:
         - name: frontend
-          image: frontend:v1
-          # Never pull from a remote registry because frontend:v1 is built locally inside Minikube
-          imagePullPolicy: Never
+          image: indianpatriot/notes-frontend:latest
+          imagePullPolicy: IfNotPresent
           ports:
             - containerPort: 80
           # Readiness probe: waits until Nginx serves / before sending traffic to this pod

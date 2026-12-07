@@ -30,8 +30,8 @@ pipeline {
         stage('Build Images') {
             steps {
                 sh """
-                    docker build -t ${HUB_USER}/notes-backend:${TAG}  ./backend
-                    docker build -t ${HUB_USER}/notes-frontend:${TAG} ./frontend
+                    docker build -t ${HUB_USER}/notes-backend:${TAG}  -t ${HUB_USER}/notes-backend:latest  ./backend
+                    docker build -t ${HUB_USER}/notes-frontend:${TAG} -t ${HUB_USER}/notes-frontend:latest ./frontend
                 """
             }
         }
@@ -49,7 +49,9 @@ pipeline {
                     sh """
                         echo "\$DH_PASS" | docker login -u "\$DH_USER" --password-stdin
                         docker push ${HUB_USER}/notes-backend:${TAG}
+                        docker push ${HUB_USER}/notes-backend:latest
                         docker push ${HUB_USER}/notes-frontend:${TAG}
+                        docker push ${HUB_USER}/notes-frontend:latest
                         docker logout
                     """
                 }
